@@ -1,0 +1,4 @@
+*.env
+olx-parser
+*.log
+.DS_Store

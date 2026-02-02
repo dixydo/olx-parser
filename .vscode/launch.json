@@ -1,0 +1,89 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Launch OLX Parser",
+            "type": "go",
+            "request": "launch",
+            "mode": "debug",
+            "program": "${workspaceFolder}",
+            "args": [],
+            "env": {
+                "DB_HOST": "localhost",
+                "DB_PORT": "5432",
+                "DB_USER": "olx",
+                "DB_PASSWORD": "olx",
+                "DB_NAME": "olx"
+            }
+        },
+        {
+            "name": "Debug: list-filters",
+            "type": "go",
+            "request": "launch",
+            "mode": "debug",
+            "program": "${workspaceFolder}",
+            "args": ["list-filters"],
+            "env": {
+                "DB_HOST": "localhost",
+                "DB_PORT": "5432",
+                "DB_USER": "olx",
+                "DB_PASSWORD": "olx",
+                "DB_NAME": "olx"
+            }
+        },
+        {
+            "name": "Debug: add-filter",
+            "type": "go",
+            "request": "launch",
+            "mode": "debug",
+            "program": "${workspaceFolder}",
+            "args": [
+                "add-filter",
+                "--url", "https://www.olx.ua/uk/kiev/q-MacBook-14-M2-Pro-16gb/?search%5Bfilter_float_price:from%5D=30000&search%5Bfilter_float_price:to%5D=50000",
+                "--location", "Київ",
+                "--keywords", "M2 Pro,14"
+                
+            ],
+            "env": {
+                "DB_HOST": "localhost",
+                "DB_PORT": "5432",
+                "DB_USER": "olx",
+                "DB_PASSWORD": "olx",
+                "DB_NAME": "olx"
+            }
+        },
+        {
+            "name": "Debug: parse",
+            "type": "go",
+            "request": "launch",
+            "mode": "debug",
+            "program": "${workspaceFolder}",
+            "args": ["parse", "1"],
+            "env": {
+                "DB_HOST": "localhost",
+                "DB_PORT": "5432",
+                "DB_USER": "olx",
+                "DB_PASSWORD": "olx",
+                "DB_NAME": "olx"
+            }
+        },
+        {
+            "name": "Debug: show-ads",
+            "type": "go",
+            "request": "launch",
+            "mode": "debug",
+            "program": "${workspaceFolder}",
+            "args": ["show-ads", "1", "--limit", "10"],
+            "env": {
+                "DB_HOST": "localhost",
+                "DB_PORT": "5432",
+                "DB_USER": "olx",
+                "DB_PASSWORD": "olx",
+                "DB_NAME": "olx"
+            }
+        }
+    ]
+}
