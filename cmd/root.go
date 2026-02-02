@@ -109,6 +109,12 @@ var addFilterCmd = &cobra.Command{
 			MaxPages: maxPages,
 		}
 
+		if rt, _ := cmd.Flags().GetInt("refresh-minutes"); rt > 0 {
+			filter.RefreshTime = rt
+		} else {
+			filter.RefreshTime = 30
+		}
+
 		if err := svc.CreateFilter(filter); err != nil {
 			log.Fatalf("Filter creation error: %v", err)
 		}
@@ -143,6 +149,8 @@ var listFiltersCmd = &cobra.Command{
 			}
 			// Price fields removed from CLI; stored values (if any) are not shown.
 			fmt.Printf("Max pages: %d\n", f.MaxPages)
+			fmt.Printf("Refresh minutes: %d\n", f.RefreshTime)
+			fmt.Printf("Last refreshed: %s\n", f.RefreshedAt.Format("2006-01-02 15:04:05"))
 			fmt.Printf("Created: %s\n", f.CreatedAt.Format("2006-01-02 15:04:05"))
 			fmt.Println("---")
 		}
@@ -251,6 +259,11 @@ func init() {
 	addFilterCmd.Flags().String("keywords", "", "Keywords separated by comma")
 	addFilterCmd.Flags().String("location", "", "Location")
 	addFilterCmd.Flags().Int("max-pages", 5, "Maximum number of pages to parse (default 5)")
+	addFilterCmd.Flags().Int("refresh-minutes", 30, "How often to refresh this filter in minutes (required)")
+
+	if err := addFilterCmd.MarkFlagRequired("refresh-minutes"); err != nil {
+		log.Fatalf("Failed to mark flag required: %v", err)
+	}
 
 	// Flags for show-ads
 	showAdsCmd.Flags().Int("limit", 50, "Maximum number of results")

@@ -9,10 +9,14 @@ type Filter struct {
 	URL      string   `json:"url"`
 	Keywords []string `json:"keywords"`
 	// (previously) IgnoreKeywords removed — filters only use Keywords now
-	Location  string    `json:"location"`
-	MaxPages  int       `json:"max_pages"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Location string `json:"location"`
+	MaxPages int    `json:"max_pages"`
+	// RefreshTime is how often filter should be refreshed, in minutes
+	RefreshTime int `json:"refresh_time"`
+	// RefreshedAt is the last time the filter was checked
+	RefreshedAt time.Time `json:"refreshed_at"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 // Ad represents an ad from OLX

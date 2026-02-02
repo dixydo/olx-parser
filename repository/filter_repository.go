@@ -19,9 +19,9 @@ func NewFilterRepository(db *sql.DB) *FilterRepository {
 
 func (r *FilterRepository) Create(filter *models.Filter) error {
 	query := `
-		INSERT INTO filters (name, url, keywords, location, max_pages)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id, created_at, updated_at
+		INSERT INTO filters (name, url, keywords, location, max_pages, refresh_time)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id, created_at, updated_at, refresh_time, refreshed_at
 	`
 
 	err := r.db.QueryRow(
@@ -31,7 +31,8 @@ func (r *FilterRepository) Create(filter *models.Filter) error {
 		pq.Array(filter.Keywords),
 		filter.Location,
 		filter.MaxPages,
-	).Scan(&filter.ID, &filter.CreatedAt, &filter.UpdatedAt)
+		filter.RefreshTime,
+	).Scan(&filter.ID, &filter.CreatedAt, &filter.UpdatedAt, &filter.RefreshTime, &filter.RefreshedAt)
 
 	if err != nil {
 		return fmt.Errorf("filter creation error: %w", err)
@@ -42,7 +43,7 @@ func (r *FilterRepository) Create(filter *models.Filter) error {
 
 func (r *FilterRepository) GetByID(id int) (*models.Filter, error) {
 	query := `
-		SELECT id, name, url, keywords, location, max_pages, created_at, updated_at
+		SELECT id, name, url, keywords, location, max_pages, refresh_time, refreshed_at, created_at, updated_at
 		FROM filters
 		WHERE id = $1
 	`
@@ -55,6 +56,8 @@ func (r *FilterRepository) GetByID(id int) (*models.Filter, error) {
 		pq.Array(&filter.Keywords),
 		&filter.Location,
 		&filter.MaxPages,
+		&filter.RefreshTime,
+		&filter.RefreshedAt,
 		&filter.CreatedAt,
 		&filter.UpdatedAt,
 	)
@@ -71,7 +74,7 @@ func (r *FilterRepository) GetByID(id int) (*models.Filter, error) {
 
 func (r *FilterRepository) GetByName(name string) (*models.Filter, error) {
 	query := `
-		SELECT id, name, url, keywords, location, max_pages, created_at, updated_at
+		SELECT id, name, url, keywords, location, max_pages, refresh_time, refreshed_at, created_at, updated_at
 		FROM filters
 		WHERE name = $1
 	`
@@ -84,6 +87,8 @@ func (r *FilterRepository) GetByName(name string) (*models.Filter, error) {
 		pq.Array(&filter.Keywords),
 		&filter.Location,
 		&filter.MaxPages,
+		&filter.RefreshTime,
+		&filter.RefreshedAt,
 		&filter.CreatedAt,
 		&filter.UpdatedAt,
 	)
@@ -100,7 +105,7 @@ func (r *FilterRepository) GetByName(name string) (*models.Filter, error) {
 
 func (r *FilterRepository) List() ([]models.Filter, error) {
 	query := `
-		SELECT id, name, url, keywords, location, max_pages, created_at, updated_at
+		SELECT id, name, url, keywords, location, max_pages, refresh_time, refreshed_at, created_at, updated_at
 		FROM filters
 		ORDER BY created_at DESC
 	`
@@ -121,6 +126,8 @@ func (r *FilterRepository) List() ([]models.Filter, error) {
 			pq.Array(&filter.Keywords),
 			&filter.Location,
 			&filter.MaxPages,
+			&filter.RefreshTime,
+			&filter.RefreshedAt,
 			&filter.CreatedAt,
 			&filter.UpdatedAt,
 		)
@@ -149,5 +156,15 @@ func (r *FilterRepository) Delete(id int) error {
 		return fmt.Errorf("filter not found")
 	}
 
+	return nil
+}
+
+// UpdateRefreshedAt sets refreshed_at to current time for the filter
+func (r *FilterRepository) UpdateRefreshedAt(id int) error {
+	query := `UPDATE filters SET refreshed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $1`
+	_, err := r.db.Exec(query, id)
+	if err != nil {
+		return fmt.Errorf("error updating refreshed_at: %w", err)
+	}
 	return nil
 }

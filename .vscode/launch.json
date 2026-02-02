@@ -44,7 +44,8 @@
                 "add-filter",
                 "--url", "https://www.olx.ua/uk/kiev/q-MacBook-14-M2-Pro-16gb/?search%5Bfilter_float_price:from%5D=30000&search%5Bfilter_float_price:to%5D=50000",
                 "--location", "Київ",
-                "--keywords", "M2 Pro,14"
+                "--keywords", "M2 Pro,14",
+                "--refresh-minutes", "5"
                 
             ],
             "env": {

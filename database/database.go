@@ -44,6 +44,8 @@ func InitSchema(db *sql.DB) error {
 		keywords TEXT[],
 		location VARCHAR(255),
 		max_pages INTEGER DEFAULT 5,
+		refresh_time INTEGER DEFAULT 30,
+		refreshed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 		updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
@@ -70,6 +72,17 @@ func InitSchema(db *sql.DB) error {
 	_, err := db.Exec(schema)
 	if err != nil {
 		return fmt.Errorf("database schema creation error: %w", err)
+	}
+
+	// Ensure columns exist for older installations
+	alterStmts := []string{
+		`ALTER TABLE filters ADD COLUMN IF NOT EXISTS refresh_time INTEGER DEFAULT 30`,
+		`ALTER TABLE filters ADD COLUMN IF NOT EXISTS refreshed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`,
+	}
+	for _, stmt := range alterStmts {
+		if _, err := db.Exec(stmt); err != nil {
+			return fmt.Errorf("database alter schema error: %w", err)
+		}
 	}
 
 	log.Println("Database schema successfully initialized")

@@ -5,6 +5,7 @@ import (
 	"log"
 	"regexp"
 	"strings"
+	"time"
 
 	"olx/models"
 	"olx/parser"
@@ -102,6 +103,53 @@ func (s *Service) ParseAndSave(filter *models.Filter) (int, error) {
 
 func (s *Service) GetAds(filterID int, limit int) ([]models.Ad, error) {
 	return s.adRepo.GetByFilterID(filterID, limit)
+}
+
+// CheckFilterAndLog parses a single filter, saves new ads and writes new ad entries to provided logger.
+func (s *Service) CheckFilterAndLog(filter *models.Filter, logger *log.Logger) (int, error) {
+	log.Printf("Checking filter '%s' (ID=%d)...", filter.Name, filter.ID)
+
+	ads, err := s.parser.ParseWithPagination(filter.URL, filter.MaxPages, 3, filter.Location)
+	if err != nil {
+		return 0, fmt.Errorf("parsing error: %w", err)
+	}
+
+	filteredAds := s.filterAds(ads, filter)
+
+	saved := 0
+	for _, ad := range filteredAds {
+		ad.FilterID = filter.ID
+
+		exists, err := s.adRepo.Exists(ad.FilterID, ad.ExternalID)
+		if err != nil {
+			log.Printf("Error checking ad existence '%s': %v", ad.ExternalID, err)
+			continue
+		}
+		if exists {
+			continue
+		}
+
+		if err := s.adRepo.Create(&ad); err != nil {
+			if err == repository.ErrDuplicate {
+				continue
+			}
+			log.Printf("Error saving ad '%s': %v", ad.Title, err)
+			continue
+		}
+
+		saved++
+		if logger != nil {
+			logger.Printf("%s | filter_id=%d | filter_name=%s | external_id=%s | title=%s | url=%s\n",
+				time.Now().Format("2006-01-02 15:04:05"), filter.ID, filter.Name, ad.ExternalID, ad.Title, ad.URL)
+		}
+	}
+
+	// Update refreshed_at timestamp
+	if err := s.filterRepo.UpdateRefreshedAt(filter.ID); err != nil {
+		log.Printf("Failed to update refreshed_at for filter %d: %v", filter.ID, err)
+	}
+
+	return saved, nil
 }
 
 func (s *Service) filterAds(ads []models.Ad, filter *models.Filter) []models.Ad {

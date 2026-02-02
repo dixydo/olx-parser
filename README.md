@@ -38,6 +38,22 @@ Future plans
 - ✅ Automatic duplicate avoidance
 - ✅ Support for updating existing ads
 
+## What's new (watcher & scheduling)
+
+- Added a background "watch" worker that periodically examines saved filters and parses only those that are due for refresh.
+- New filter attributes stored in DB: `refresh_time` (minutes) and `refreshed_at` (timestamp). The schema is migrated on startup if needed.
+- The `--refresh-minutes` parameter is now required when creating a filter; it controls how often the filter should be refreshed (in minutes).
+- New command: `watch` — runs a continuous loop, checks filters that are due (based on `refreshed_at + refresh_time`), parses them, saves new ads and appends entries for new ads into a log file (JSONL). Use `--log-file` to change the log path.
+- The watcher updates `refreshed_at` after a successful check for a filter.
+
+Operational notes:
+
+- The watcher wakes periodically (default polling tick is 30s) and only parses filters that are due; this means the program does a light check every tick and executes parsing only when necessary.
+- To avoid overlapping work and reduce load on OLX, the implementation is sequential by default; consider enabling a controlled worker pool or advisory locking for multi-instance deployments.
+- Logs for new ads are appended to the configured file; consider setting up log rotation for long-running usage.
+
+See the "Usage" section below for examples how to run the watcher.
+
 ## Requirements and Installation
 
 **Requirements:**
@@ -81,7 +97,8 @@ The program automatically creates required tables on startup.
 ./olx-parser add-filter \
   --url "https://www.olx.ua/uk/kiev/q-MacBook-14-M2-Pro-16gb/?search%5Bfilter_float_price:from%5D=30000&search%5Bfilter_float_price:to%5D=50000" \
   --keywords "M2 Pro,14" \
-  --location "Kyiv"
+  --location "Kyiv" \
+  --refresh-minutes 30
 ```
 
 **Parameters:**
@@ -89,6 +106,7 @@ The program automatically creates required tables on startup.
 - `--url` — URL of OLX search page (required)
 - `--keywords` — keywords separated by comma (optional)
 - `--location` — location for additional filtering (optional)
+ - `--refresh-minutes` — how often to refresh this filter in minutes (required)
 
 **How parsing works:**
 
@@ -126,6 +144,7 @@ After collecting ads, a final check is applied: if `keywords` were specified whe
   --url "https://www.olx.ua/uk/kiev/q-MacBook-14-M2-Pro-16gb/?search%5Bfilter_float_price:from%5D=30000&search%5Bfilter_float_price:to%5D=50000" \
   --keywords "M2 Pro,14,16" \
   --location "Kyiv"
+  --refresh-minutes 30
 ```
 
 ### View all filters
